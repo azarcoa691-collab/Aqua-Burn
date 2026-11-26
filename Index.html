@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AquaBurn - Registro de Natación</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js para gráficos estadísticos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        aqua: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            200: '#a5f3fc',
+                            300: '#67e8f9',
+                            400: '#22d3ee',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                            700: '#0e7490',
+                            800: '#155e75',
+                            900: '#164e63',
+                            950: '#083344',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Ajustes personalizados para experiencia de App Móvil Nativa */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Ocultar barra de desplazamiento en contenedores internos */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Animación suave entre pestañas */
+        .tab-content {
+            animation: fadeIn 0.22s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Efecto de onda acuática en el header */
+        .water-gradient {
+            background: linear-gradient(135deg, #0e7490 0%, #0284c7 50%, #06b6d4 100%);
+        }
+        .dark .water-gradient {
+            background: linear-gradient(135deg, #083344 0%, #0c4a6e 50%, #155e75 100%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col select-none">
+
+    <!-- ENCABEZADO SUPERIOR DE LA APP -->
+    <header class="water-gradient text-white pt-4 pb-5 px-4 rounded-b-3xl shadow-lg sticky top-0 z-30">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-inner border border-white/30">
+                    <i class="fa-solid fa-person-swimming text-2xl text-cyan-100"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight leading-none">AquaBurn</h1>
+                    <p class="text-xs text-cyan-100/90 mt-1 flex items-center gap-1 font-medium">
+                        <i class="fa-solid fa-location-dot text-[10px]"></i>
+                        <span id="header-pool-label">Deportiva Miguel Alemán • 50m</span>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Badge rápido de peso actual y botón de tema -->
+            <div class="flex items-center gap-2">
+                <button onclick="switchTab('settings')" class="bg-white/15 hover:bg-white/25 active:scale-95 transition px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-white/20">
+                    <i class="fa-solid fa-weight-scale text-cyan-200"></i>
+                    <span id="header-weight-badge">70 kg</span>
+                </button>
+                <button id="theme-toggle" aria-label="Cambiar tema" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+                    <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-5 pb-28">
+
+        <!-- ==========================================
+             PESTAÑA 1: REGISTRAR ENTRENAMIENTO
+             ========================================== -->
+        <section id="tab-register" class="tab-content space-y-4">
+            
+            <!-- Tarjeta de Resultado en Tiempo Real -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-md border border-slate-100 dark:border-slate-800 relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-28 h-28 bg-cyan-500/10 rounded-full pointer-events-none"></div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Estimación en vivo</span>
+                    <span id="live-met-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                        MET: 8.3
+                    </span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 items-end mt-1">
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="live-calories" class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">0</span>
+                            <span class="text-sm font-bold text-orange-500">kcal</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Calorías quemadas</p>
+                    </div>
+                    <div class="text-right border-l border-slate-100 dark:border-slate-800 pl-4">
+                        <div class="flex items-baseline justify-end gap-1">
+                            <span id="live-pace" class="text-2xl font-bold text-cyan-600 dark:text-cyan-400">--:--</span>
+                            <span class="text-xs font-medium text-slate-500">/100m</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ritmo promedio</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario de Registro -->
+            <form id="workout-form" class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-md border border-slate-100 dark:border-slate-800 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h2 class="font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-stopwatch text-cyan-500"></i>
+                        Detalles de la Sesión
+                    </h2>
+                    <span id="form-pool-info" class="text-xs font-medium text-slate-500 dark:text-slate-400">Carril 50m</span>
+                </div>
+
+                <!-- Fecha y Duración -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-date" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Fecha</label>
+                        <input type="date" id="input-date" required
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    </div>
+                    <div>
+                        <label for="input-duration" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Duración Total (min)</label>
+                        <div class="relative">
+                            <input type="number" id="input-duration" min="1" max="600" value="45" required
+                                class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <span class="absolute right-3.5 top-3 text-xs font-semibold text-slate-400">min</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selector de Modo de Entrenamiento -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Tipo de Entrenamiento</label>
+                    <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+                        <button type="button" id="mode-btn-single" onclick="setWorkoutMode('single', 'main')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-sm flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-person-swimming"></i> Estilo Único
+                        </button>
+                        <button type="button" id="mode-btn-mixed" onclick="setWorkoutMode('mixed', 'main')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-bold transition text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-layer-group"></i> Combinado / Mixto
+                        </button>
+                    </div>
+                    <input type="hidden" id="input-mode" value="single">
+                </div>
+
+                <!-- ==========================================
+                     SECCIÓN MODO 1: ESTILO ÚNICO
+                     ========================================== -->
+                <div id="main-single-section" class="space-y-4">
+                    <!-- Distancia (Metros) y Vueltas (Sincronizados) -->
+                    <div class="bg-cyan-50/60 dark:bg-cyan-950/30 p-3.5 rounded-2xl border border-cyan-100 dark:border-cyan-900/50">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-arrows-left-right"></i> Distancia o Vueltas (Laps)
+                            </span>
+                            <span id="pool-length-indicator" class="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400">1 vuelta = 50m</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="input-distance" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Distancia (metros)</label>
+                                <input type="number" id="input-distance" min="0" step="25" value="1500"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-cyan-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            </div>
+                            <div>
+                                <label for="input-laps" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Vueltas (Laps)</label>
+                                <input type="number" id="input-laps" min="0" step="0.5" value="30"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-cyan-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estilo de Natación -->
+                    <div>
+                        <label for="input-stroke" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Estilo de Natación</label>
+                        <select id="input-stroke"
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="freestyle">🏊‍♂️ Crol / Estilo Libre</option>
+                            <option value="backstroke">🏊 Dorso / Espalda</option>
+                            <option value="breaststroke">🐸 Pecho / Braza</option>
+                            <option value="butterfly">🦋 Mariposa</option>
+                            <option value="kickboard">🦵 Patada con tabla</option>
+                            <option value="pullbuoy">🛟 Pull buoy (Brazos)</option>
+                            <option value="medley">🔄 Mixto / Combinado (IM)</option>
+                        </select>
+                    </div>
+
+                    <!-- Intensidad (Botones táctiles grandes) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Intensidad del Entrenamiento</label>
+                        <div class="grid grid-cols-3 gap-2" id="intensity-selector">
+                            <button type="button" data-intensity="light"
+                                class="intensity-btn py-3 px-2 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                <i class="fa-solid fa-water text-sm text-sky-400"></i>
+                                <span class="text-xs font-bold">Suave</span>
+                                <span class="text-[10px] opacity-75">Recreativo</span>
+                            </button>
+                            <button type="button" data-intensity="moderate"
+                                class="intensity-btn py-3 px-2 rounded-2xl border-2 text-center transition flex flex-col items-center justify-center gap-1 border-cyan-500 bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-200 shadow-sm">
+                                <i class="fa-solid fa-fire text-sm text-cyan-500"></i>
+                                <span class="text-xs font-bold">Moderado</span>
+                                <span class="text-[10px] opacity-75">Constante</span>
+                            </button>
+                            <button type="button" data-intensity="vigorous"
+                                class="intensity-btn py-3 px-2 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                <i class="fa-solid fa-bolt text-sm text-orange-500"></i>
+                                <span class="text-xs font-bold">Vigoroso</span>
+                                <span class="text-[10px] opacity-75">Competitivo</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="input-intensity" value="moderate">
+                    </div>
+                </div>
+
+                <!-- ==========================================
+                     SECCIÓN MODO 2: COMBINADO / FRACCIONADO
+                     ========================================== -->
+                <div id="main-mixed-section" class="hidden space-y-3">
+                    <!-- Resumen rápido de distancia acumulada en bloques -->
+                    <div class="bg-cyan-50/80 dark:bg-cyan-950/40 p-3 rounded-2xl border border-cyan-200/80 dark:border-cyan-800/60 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-300 block">Total Combinado</span>
+                            <span id="mixed-total-summary" class="text-sm font-extrabold text-slate-900 dark:text-white">0 m (0 vueltas)</span>
+                        </div>
+                        <button type="button" onclick="addSegment('main')"
+                            class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm active:scale-95 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Agregar tramo
+                        </button>
+                    </div>
+
+                    <!-- Contenedor dinámico de segmentos -->
+                    <div id="main-segments-list" class="space-y-3"></div>
+
+                    <!-- Botón inferior adicional para comodidad -->
+                    <button type="button" onclick="addSegment('main')"
+                        class="w-full py-2.5 rounded-2xl border-2 border-dashed border-cyan-300 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 text-xs font-bold hover:bg-cyan-50/50 dark:hover:bg-cyan-950/30 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-circle-plus"></i> + Agregar segmento / tramo
+                    </button>
+                </div>
+
+                <!-- Notas / Descripción de la Serie -->
+                <div>
+                    <label for="input-notes" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                        Notas / Descripción de la Serie
+                    </label>
+                    <textarea id="input-notes" rows="2" placeholder="Ej. Ida: mitad pecho / mitad mariposa, regreso: crol (carril 4)..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 resize-none"></textarea>
+                </div>
+
+                <!-- Botón Guardar -->
+                <button type="submit"
+                    class="w-full py-4 rounded-2xl water-gradient text-white font-bold text-base shadow-lg shadow-cyan-500/25 hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-plus text-lg"></i>
+                    Guardar Entrenamiento
+                </button>
+            </form>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 2: RESUMEN Y ESTADÍSTICAS
+             ========================================== -->
+        <section id="tab-dashboard" class="tab-content hidden space-y-4">
+            
+            <!-- Filtros de Periodo -->
+            <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-1">
+                <button type="button" onclick="setDashboardFilter('week')" id="filter-week"
+                    class="filter-btn py-2 rounded-xl text-xs font-bold transition bg-cyan-500 text-white shadow-sm">
+                    Esta semana
+                </button>
+                <button type="button" onclick="setDashboardFilter('month')" id="filter-month"
+                    class="filter-btn py-2 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    Este mes
+                </button>
+                <button type="button" onclick="setDashboardFilter('all')" id="filter-all"
+                    class="filter-btn py-2 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    Todo
+                </button>
+            </div>
+
+            <!-- Tarjetas KPI 2x2 -->
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Calorías Totales -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                    <div class="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-500 flex items-center justify-center mb-2.5">
+                        <i class="fa-solid fa-fire-flame-curved"></i>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Calorías Quemadas</p>
+                    <p id="stat-calories" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 kcal</p>
+                </div>
+
+                <!-- Distancia Total -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                    <div class="w-9 h-9 rounded-xl bg-cyan-100 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-2.5">
+                        <i class="fa-solid fa-route"></i>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Distancia Total</p>
+                    <p id="stat-distance" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 m</p>
+                </div>
+
+                <!-- Tiempo Total -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center mb-2.5">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Tiempo en Agua</p>
+                    <p id="stat-time" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 min</p>
+                </div>
+
+                <!-- Sesiones -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-500 flex items-center justify-center mb-2.5">
+                        <i class="fa-solid fa-medal"></i>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Entrenamientos</p>
+                    <p id="stat-sessions" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">0</p>
+                </div>
+            </div>
+
+            <!-- Gráfico de Evolución -->
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm">Evolución de Sesiones</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Calorías (kcal) y Distancia (m)</p>
+                    </div>
+                    <span class="text-xs font-semibold text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950 px-2.5 py-1 rounded-lg">Últimas 7</span>
+                </div>
+                <div class="relative h-56 w-full">
+                    <canvas id="progressChart"></canvas>
+                </div>
+                <div id="chart-empty-state" class="hidden text-center py-8 text-xs text-slate-400">
+                    Registra entrenamientos para visualizar tu gráfica de progreso.
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 3: HISTORIAL EDITABLE Y EXPORTABLE
+             ========================================== -->
+        <section id="tab-history" class="tab-content hidden space-y-4">
+            
+            <!-- Barra superior de acciones de historial -->
+            <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                <div>
+                    <h2 class="font-bold text-base">Historial</h2>
+                    <p id="history-count-label" class="text-xs text-slate-500 dark:text-slate-400">0 entrenamientos registrados</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportData('csv')" title="Exportar a Excel/CSV"
+                        class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-file-csv"></i> CSV
+                    </button>
+                    <button onclick="exportData('json')" title="Respaldo JSON"
+                        class="px-3 py-2 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-download"></i> JSON
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Entrenamientos -->
+            <div id="history-list" class="space-y-3">
+                <!-- Se llena dinámicamente con JS -->
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 4: AJUSTES DE PERFIL Y ALBERCA
+             ========================================== -->
+        <section id="tab-settings" class="tab-content hidden space-y-4">
+            
+            <!-- Perfil del Nadador -->
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
+                <div class="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <div class="w-10 h-10 rounded-2xl bg-cyan-100 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+                        <i class="fa-solid fa-user-gear text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base">Perfil del Nadador</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Para cálculo metabólico (MET)</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="setting-weight" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Tu Peso Corporal (kg)
+                    </label>
+                    <div class="relative">
+                        <input type="number" id="setting-weight" min="25" max="250" step="0.1" value="70"
+                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                        <span class="absolute right-4 top-4 text-sm font-bold text-slate-400">kg</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                        Se guarda automáticamente y se aplica a tus nuevos cálculos de calorías.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Configuración de Alberca Base -->
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
+                <div class="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <div class="w-10 h-10 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                        <i class="fa-solid fa-water-ladder text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base">Alberca de Entrenamiento</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Sede predeterminada</p>
+                    </div>
+                </div>
+
+                <!-- Tarjeta Sede Miguel Alemán -->
+                <div class="p-3.5 rounded-2xl bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-950/40 dark:to-blue-950/40 border border-cyan-200/70 dark:border-cyan-800/50">
+                    <div class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-location-dot text-cyan-600 dark:text-cyan-400 mt-1"></i>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Alberca Deportiva Miguel Alemán</h3>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Unidad Deportiva Miguel Alemán Valdés • Celaya, Guanajuato.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selección Largo de Carril -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                        Longitud del Carril (para cálculo de vueltas)
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="setPoolLength(25)" id="pool-btn-25"
+                            class="pool-len-btn p-3.5 rounded-2xl border text-left transition border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                            <div class="text-base font-extrabold">25 metros</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Curso Corto / Semiolímpica</div>
+                        </button>
+                        <button type="button" onclick="setPoolLength(50)" id="pool-btn-50"
+                            class="pool-len-btn p-3.5 rounded-2xl border-2 text-left transition border-cyan-500 bg-cyan-50 dark:bg-cyan-950/50">
+                            <div class="text-base font-extrabold text-cyan-700 dark:text-cyan-300">50 metros</div>
+                            <div class="text-[11px] text-cyan-600/80 dark:text-cyan-400/80 mt-0.5">Curso Largo / Olímpica</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Referencia MET -->
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                <h3 class="font-bold text-sm mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-cyan-500"></i> Fórmula Científica Utilizada
+                </h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <strong>Calorías = MET × Peso (kg) × (Minutos / 60)</strong>. Los valores MET provienen del <em>Compendium of Physical Activities</em> ajustados por estilo e intensidad de nado.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================
+         NAVEGACIÓN INFERIOR TIPO APP MÓVIL
+         ========================================== -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 z-40 pb-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('register')" id="nav-register"
+                class="nav-item flex flex-col items-center justify-center gap-1 text-cyan-600 dark:text-cyan-400 font-bold transition">
+                <i class="fa-solid fa-plus-circle text-lg"></i>
+                <span class="text-[11px]">Registrar</span>
+            </button>
+            <button onclick="switchTab('dashboard')" id="nav-dashboard"
+                class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500 font-medium transition">
+                <i class="fa-solid fa-chart-simple text-lg"></i>
+                <span class="text-[11px]">Resumen</span>
+            </button>
+            <button onclick="switchTab('history')" id="nav-history"
+                class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500 font-medium transition">
+                <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                <span class="text-[11px]">Historial</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings"
+                class="nav-item flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500 font-medium transition">
+                <i class="fa-solid fa-sliders text-lg"></i>
+                <span class="text-[11px]">Ajustes</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==========================================
+         MODAL DE EDICIÓN DE ENTRENAMIENTO
+         ========================================== -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-cyan-500"></i> Editar Entrenamiento
+                </h3>
+                <button onclick="closeEditModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <input type="hidden" id="edit-mode" value="single">
+                
+                <!-- Vista previa de recalculo -->
+                <div class="bg-cyan-50 dark:bg-cyan-950/50 p-3 rounded-2xl flex items-center justify-between border border-cyan-200 dark:border-cyan-800">
+                    <div>
+                        <span class="text-xs font-semibold text-cyan-800 dark:text-cyan-300 block">Nuevo cálculo:</span>
+                        <span id="edit-live-met" class="text-[10px] font-bold text-cyan-600 dark:text-cyan-400">MET: 8.3</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="edit-live-calories" class="text-xl font-extrabold text-orange-500">0 kcal</span>
+                        <span id="edit-live-pace" class="text-xs text-slate-500 ml-1.5">(--:--/100m)</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Fecha</label>
+                        <input type="date" id="edit-date" required
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Duración Total (min)</label>
+                        <input type="number" id="edit-duration" min="1" max="600" required
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                    </div>
+                </div>
+
+                <!-- Selector Modo en Edición -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <button type="button" id="edit-mode-btn-single" onclick="setWorkoutMode('single', 'edit')"
+                        class="py-2 px-2 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-sm">
+                        Estilo Único
+                    </button>
+                    <button type="button" id="edit-mode-btn-mixed" onclick="setWorkoutMode('mixed', 'edit')"
+                        class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-500 dark:text-slate-400">
+                        Combinado / Mixto
+                    </button>
+                </div>
+
+                <!-- Edición: Estilo Único -->
+                <div id="edit-single-section" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Distancia (m)</label>
+                            <input type="number" id="edit-distance" min="0" step="25"
+                                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Vueltas (<span id="edit-pool-len-label">50m</span>)</label>
+                            <input type="number" id="edit-laps" min="0" step="0.5"
+                                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Estilo</label>
+                            <select id="edit-stroke"
+                                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+                                <option value="freestyle">Crol / Libre</option>
+                                <option value="backstroke">Dorso</option>
+                                <option value="breaststroke">Pecho</option>
+                                <option value="butterfly">Mariposa</option>
+                                <option value="kickboard">Patada con tabla</option>
+                                <option value="pullbuoy">Pull buoy</option>
+                                <option value="medley">Mixto / Combinado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Intensidad</label>
+                            <select id="edit-intensity"
+                                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+                                <option value="light">Suave</option>
+                                <option value="moderate">Moderado</option>
+                                <option value="vigorous">Vigoroso</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edición: Combinado / Fraccionado -->
+                <div id="edit-mixed-section" class="hidden space-y-3">
+                    <div class="bg-slate-50 dark:bg-slate-800/80 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <span id="edit-mixed-total-summary" class="text-xs font-extrabold text-cyan-600 dark:text-cyan-400">0 m (0 vueltas)</span>
+                        <button type="button" onclick="addSegment('edit')"
+                            class="px-2.5 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i> Tramo
+                        </button>
+                    </div>
+                    <div id="edit-segments-list" class="space-y-2.5"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Notas / Descripción de la Serie</label>
+                    <textarea id="edit-notes" rows="2"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" onclick="closeEditModal()"
+                        class="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm text-slate-600 dark:text-slate-300">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="py-3 rounded-xl water-gradient text-white font-bold text-sm shadow-md">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL DE CONFIRMACIÓN PERSONALIZADO (SIN confirm())
+         ========================================== -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950 text-red-500 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-lg">¿Eliminar entrenamiento?</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Esta acción borrará permanentemente el registro de tu historial.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">
+                    Cancelar
+                </button>
+                <button id="confirm-delete-btn" class="py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-sm shadow-md">
+                    Sí, eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         NOTIFICACIÓN TOAST FLOTANTE
+         ========================================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 z-50 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-10px]">
+        <i class="fa-solid fa-circle-check text-cyan-400 dark:text-cyan-600 text-sm"></i>
+        <span id="toast-message">Acción completada</span>
+    </div>
+
+    <!-- ==========================================
+         LÓGICA DE LA APLICACIÓN (JAVASCRIPT)
+         ========================================== -->
+    <script>
+        // --- 1. CONSTANTES Y TABLA DE VALORES MET ---
+        const STORAGE_KEYS = {
+            SETTINGS: 'aquaburn_settings_v1',
+            WORKOUTS: 'aquaburn_workouts_v1',
+            THEME: 'aquaburn_theme_v1'
+        };
+
+        // Valores MET estándar según estilo e intensidad (Compendium of Physical Activities)
+        const MET_TABLE = {
+            freestyle:    { light: 5.8, moderate: 8.3,  vigorous: 10.0 },
+            backstroke:   { light: 4.8, moderate: 7.0,  vigorous: 9.5  },
+            breaststroke: { light: 5.3, moderate: 8.3,  vigorous: 10.3 },
+            butterfly:    { light: 7.0, moderate: 10.5, vigorous: 13.8 },
+            kickboard:    { light: 4.5, moderate: 6.5,  vigorous: 8.5  },
+            pullbuoy:     { light: 5.0, moderate: 7.2,  vigorous: 9.0  },
+            medley:       { light: 6.0, moderate: 8.8,  vigorous: 11.0 }
+        };
+
+        const STROKE_LABELS = {
+            freestyle:    'Crol / Libre',
+            backstroke:   'Dorso',
+            breaststroke: 'Pecho',
+            butterfly:    'Mariposa',
+            kickboard:    'Patada c/ tabla',
+            pullbuoy:     'Pull buoy',
+            medley:       'Mixto / Combinado'
+        };
+
+        const STROKE_SHORT_LABELS = {
+            freestyle:    'Crol',
+            backstroke:   'Dorso',
+            breaststroke: 'Pecho',
+            butterfly:    'Mariposa',
+            kickboard:    'Patada',
+            pullbuoy:     'Pull buoy',
+            medley:       'Medley'
+        };
+
+        const INTENSITY_LABELS = {
+            light:    'Suave',
+            moderate: 'Moderado',
+            vigorous: 'Vigoroso'
+        };
+
+        // --- 2. ESTADO GLOBAL DE LA APP ---
+        let appState = {
+            settings: {
+                weight: 70,          // kg por defecto
+                poolLength: 50,      // 50m (Olímpica Miguel Alemán) o 25m
+                poolName: 'Alberca Deportiva Miguel Alemán (Celaya, Gto.)'
+            },
+            workouts: [],
+            mainSegments: [],        // Segmentos activos en formulario de registro
+            editSegments: [],        // Segmentos activos en modal de edición
+            dashboardFilter: 'week', // 'week' | 'month' | 'all'
+            workoutToDelete: null
+        };
+
+        let progressChartInstance = null;
+
+        // --- 3. INICIALIZACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            initTheme();
+            setTodayDate();
+            initDefaultMainSegments();
+            syncSettingsUI();
+            setupEventListeners();
+            updateLiveCalculation();
+            renderHistory();
+            updateDashboard();
+        });
+
+        // Inicializa segmentos por defecto (ej. ejemplo típico de mitad pecho, mitad mariposa y regreso crol)
+        function initDefaultMainSegments() {
+            const halfPool = appState.settings.poolLength / 2;
+            const fullPool = appState.settings.poolLength;
+            appState.mainSegments = [
+                { id: 'seg_1', stroke: 'breaststroke', distance: halfPool, reps: 4, intensity: 'moderate' },
+                { id: 'seg_2', stroke: 'butterfly',    distance: halfPool, reps: 4, intensity: 'vigorous' },
+                { id: 'seg_3', stroke: 'freestyle',    distance: fullPool, reps: 4, intensity: 'moderate' }
+            ];
+            renderSegments('main');
+        }
+
+                const savedWorkouts = localStorage.getItem(STORAGE_KEYS.WORKOUTS);
+                if (savedWorkouts) {
+                    appState.workouts = JSON.parse(savedWorkouts);
+                } else {
+                    // Cargar un entrenamiento de ejemplo inicial si está vacío para mejor experiencia visual
+                    const today = getLocalDateString(new Date());
+                    appState.workouts = [
+                        {
+                            id: 'demo-1',
+                            date: today,
+                            duration: 45,
+                            distance: 1500,
+                            laps: 30,
+                            poolLength: 50,
+                            stroke: 'freestyle',
+                            intensity: 'moderate',
+                            calories: Math.round(8.3 * 70 * (45 / 60)),
+                            pace: '3:00',
+                            notes: 'Sesión de resistencia en Alberca Miguel Alemán'
+                        }
+                    ];
+                    saveWorkouts();
+                }
+            } catch (err) {
+                console.error('Error leyendo localStorage:', err);
+            }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
+            } catch (e) {
+                console.error('Error guardando ajustes:', e);
+            }
+        }
+
+        function saveWorkouts() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(appState.workouts));
+            } catch (e) {
+                console.error('Error guardando entrenamientos:', e);
+            }
+        }
+
+        // --- 4. CÁLCULOS METABÓLICOS Y DE RITMO ---
+        function calculateCalories(stroke, intensity, weightKg, durationMin) {
+            const met = (MET_TABLE[stroke] && MET_TABLE[stroke][intensity]) ? MET_TABLE[stroke][intensity] : 8.0;
+            const calories = met * weightKg * (durationMin / 60);
+            return {
+                calories: Math.round(calories),
+                met: met
+            };
+        }
+
+        // Cálculo ponderado para entrenamientos combinados / fraccionados
+        function calculateMixedWorkout(segments, weightKg, durationMin) {
+            let totalDistance = 0;
+            let weightedMetSum = 0;
+
+            segments.forEach(seg => {
+                const segDist = (parseFloat(seg.distance) || 0) * (parseInt(seg.reps) || 1);
+                const met = (MET_TABLE[seg.stroke] && MET_TABLE[seg.stroke][seg.intensity])
+                    ? MET_TABLE[seg.stroke][seg.intensity]
+                    : 8.0;
+                totalDistance += segDist;
+                weightedMetSum += segDist * met;
+            });
+
+            const avgMet = totalDistance > 0 ? (weightedMetSum / totalDistance) : 8.0;
+            const calories = Math.round(avgMet * weightKg * (durationMin / 60));
+            const laps = +(totalDistance / appState.settings.poolLength).toFixed(2);
+
+            return {
+                totalDistance,
+                laps,
+                avgMet,
+                calories
+            };
+        }
+
+        function calculatePace(distanceMeters, durationMin) {
+            if (!distanceMeters || distanceMeters <= 0 || !durationMin || durationMin <= 0) {
+                return '--:--';
+            }
+            const totalSeconds = durationMin * 60;
+            const secondsPer100m = totalSeconds / (distanceMeters / 100);
+            const mins = Math.floor(secondsPer100m / 60);
+            const secs = Math.round(secondsPer100m % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        // Actualización en vivo en la pestaña Registrar
+        function updateLiveCalculation() {
+            const mode = document.getElementById('input-mode').value;
+            const duration = parseFloat(document.getElementById('input-duration').value) || 0;
+            const weight = appState.settings.weight;
+
+            if (mode === 'mixed') {
+                const { totalDistance, laps, avgMet, calories } = calculateMixedWorkout(appState.mainSegments, weight, duration);
+                const pace = calculatePace(totalDistance, duration);
+
+                document.getElementById('live-calories').textContent = calories.toLocaleString('es-MX');
+                document.getElementById('live-met-badge').textContent = `MET Prom: ${avgMet.toFixed(1)}`;
+                document.getElementById('live-pace').textContent = pace;
+                document.getElementById('mixed-total-summary').textContent = `${totalDistance.toLocaleString('es-MX')} m (${laps} vueltas)`;
+            } else {
+                const distance = parseFloat(document.getElementById('input-distance').value) || 0;
+                const stroke = document.getElementById('input-stroke').value;
+                const intensity = document.getElementById('input-intensity').value;
+
+                const { calories, met } = calculateCalories(stroke, intensity, weight, duration);
+                const pace = calculatePace(distance, duration);
+
+                document.getElementById('live-calories').textContent = calories.toLocaleString('es-MX');
+                document.getElementById('live-met-badge').textContent = `MET: ${met.toFixed(1)}`;
+                document.getElementById('live-pace').textContent = pace;
+            }
+        }
+
+        // --- 4B. CONSTRUCTOR DE BLOQUES COMBINADOS ---
+        function setWorkoutMode(mode, context = 'main') {
+            const isMain = context === 'main';
+            document.getElementById(isMain ? 'input-mode' : 'edit-mode').value = mode;
+
+            const singleSec = document.getElementById(isMain ? 'main-single-section' : 'edit-single-section');
+            const mixedSec = document.getElementById(isMain ? 'main-mixed-section' : 'edit-mixed-section');
+            const btnSingle = document.getElementById(isMain ? 'mode-btn-single' : 'edit-mode-btn-single');
+            const btnMixed = document.getElementById(isMain ? 'mode-btn-mixed' : 'edit-mode-btn-mixed');
+
+            const activeClasses = isMain
+                ? 'py-2.5 px-3 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-sm flex items-center justify-center gap-1.5'
+                : 'py-2 px-2 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-sm';
+            const inactiveClasses = isMain
+                ? 'py-2.5 px-3 rounded-xl text-xs font-bold transition text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5'
+                : 'py-2 px-2 rounded-lg text-xs font-bold transition text-slate-500 dark:text-slate-400';
+
+            if (mode === 'mixed') {
+                singleSec.classList.add('hidden');
+                mixedSec.classList.remove('hidden');
+                btnMixed.className = activeClasses;
+                btnSingle.className = inactiveClasses;
+
+                const list = isMain ? appState.mainSegments : appState.editSegments;
+                if (list.length === 0) {
+                    addSegment(context);
+                } else {
+                    renderSegments(context);
+                }
+            } else {
+                mixedSec.classList.add('hidden');
+                singleSec.classList.remove('hidden');
+                btnSingle.className = activeClasses;
+                btnMixed.className = inactiveClasses;
+            }
+
+            if (isMain) {
+                updateLiveCalculation();
+            } else {
+                updateEditLiveCalculation();
+            }
+        }
+
+        function addSegment(context = 'main', template = null) {
+            const list = context === 'main' ? appState.mainSegments : appState.editSegments;
+            const poolLen = appState.settings.poolLength;
+            const newSeg = template
+                ? { ...template, id: 'seg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) }
+                : {
+                    id: 'seg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    stroke: 'freestyle',
+                    distance: poolLen,
+                    reps: 1,
+                    intensity: 'moderate'
+                };
+            list.push(newSeg);
+            renderSegments(context);
+            context === 'main' ? updateLiveCalculation() : updateEditLiveCalculation();
+        }
+
+        function duplicateSegment(context, index) {
+            const list = context === 'main' ? appState.mainSegments : appState.editSegments;
+            if (!list[index]) return;
+            addSegment(context, list[index]);
+        }
+
+        function removeSegment(context, index) {
+            const list = context === 'main' ? appState.mainSegments : appState.editSegments;
+            if (list.length <= 1) {
+                showToast('Debe haber al menos 1 tramo en modo combinado');
+                return;
+            }
+            list.splice(index, 1);
+            renderSegments(context);
+            context === 'main' ? updateLiveCalculation() : updateEditLiveCalculation();
+        }
+
+        function updateSegmentField(context, index, field, value) {
+            const list = context === 'main' ? appState.mainSegments : appState.editSegments;
+            if (!list[index]) return;
+
+            if (field === 'distance') {
+                list[index].distance = Math.max(0, parseFloat(value) || 0);
+            } else if (field === 'reps') {
+                list[index].reps = Math.max(1, parseInt(value) || 1);
+            } else {
+                list[index][field] = value;
+            }
+
+            // Actualizar subtotal visual de ese bloque sin perder el foco del input
+            const subtotalEl = document.getElementById(`${context}-seg-subtotal-${index}`);
+            if (subtotalEl) {
+                const subDist = list[index].distance * list[index].reps;
+                subtotalEl.textContent = `${subDist} m`;
+            }
+
+            context === 'main' ? updateLiveCalculation() : updateEditLiveCalculation();
+        }
+
+        function setQuickSegmentDistance(context, index, factor) {
+            const list = context === 'main' ? appState.mainSegments : appState.editSegments;
+            if (!list[index]) return;
+            list[index].distance = appState.settings.poolLength * factor;
+            renderSegments(context);
+            context === 'main' ? updateLiveCalculation() : updateEditLiveCalculation();
+        }
+
+        function renderSegments(context = 'main') {
+            const container = document.getElementById(`${context}-segments-list`);
+            const list = context === 'main' ? appState.mainSegments : appState.editSegments;
+            const poolLen = appState.settings.poolLength;
+            const halfPool = poolLen / 2;
+
+            container.innerHTML = list.map((seg, idx) => {
+                const subtotal = (parseFloat(seg.distance) || 0) * (parseInt(seg.reps) || 1);
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                        <!-- Cabecera del tramo -->
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-cyan-700 dark:text-cyan-400 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-full bg-cyan-500 text-white text-[10px] flex items-center justify-center">${idx + 1}</span>
+                                Tramo ${idx + 1}
+                                <span class="text-[11px] font-semibold text-slate-400">• Subtotal: <strong id="${context}-seg-subtotal-${idx}" class="text-slate-700 dark:text-slate-200">${subtotal} m</strong></span>
+                            </span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="duplicateSegment('${context}', ${idx})" title="Duplicar tramo"
+                                    class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-cyan-600 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-xs active:scale-95 transition">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                                <button type="button" onclick="removeSegment('${context}', ${idx})" title="Eliminar tramo"
+                                    class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 text-red-500 hover:bg-red-50 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-xs active:scale-95 transition">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Estilo e Intensidad -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Estilo</label>
+                                <select onchange="updateSegmentField('${context}', ${idx}, 'stroke', this.value)"
+                                    class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                                    <option value="freestyle" ${seg.stroke === 'freestyle' ? 'selected' : ''}>🏊‍♂️ Crol / Libre</option>
+                                    <option value="backstroke" ${seg.stroke === 'backstroke' ? 'selected' : ''}>🏊 Dorso</option>
+                                    <option value="breaststroke" ${seg.stroke === 'breaststroke' ? 'selected' : ''}>🐸 Pecho</option>
+                                    <option value="butterfly" ${seg.stroke === 'butterfly' ? 'selected' : ''}>🦋 Mariposa</option>
+                                    <option value="kickboard" ${seg.stroke === 'kickboard' ? 'selected' : ''}>🦵 Patada c/ tabla</option>
+                                    <option value="pullbuoy" ${seg.stroke === 'pullbuoy' ? 'selected' : ''}>🛟 Pull buoy</option>
+                                    <option value="medley" ${seg.stroke === 'medley' ? 'selected' : ''}>🔄 Medley (IM)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Intensidad</label>
+                                <select onchange="updateSegmentField('${context}', ${idx}, 'intensity', this.value)"
+                                    class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                                    <option value="light" ${seg.intensity === 'light' ? 'selected' : ''}>💧 Suave</option>
+                                    <option value="moderate" ${seg.intensity === 'moderate' ? 'selected' : ''}>🔥 Moderado</option>
+                                    <option value="vigorous" ${seg.intensity === 'vigorous' ? 'selected' : ''}>⚡ Vigoroso</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Distancia por tramo, botones rápidos y repeticiones -->
+                        <div class="grid grid-cols-12 gap-2 items-end">
+                            <div class="col-span-5">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Distancia (m)</label>
+                                <input type="number" step="0.5" min="1" value="${seg.distance}"
+                                    oninput="updateSegmentField('${context}', ${idx}, 'distance', this.value)"
+                                    class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
+                            </div>
+                            <div class="col-span-4 flex gap-1">
+                                <button type="button" onclick="setQuickSegmentDistance('${context}', ${idx}, 0.5)"
+                                    class="flex-1 py-2 px-1 rounded-xl bg-cyan-100/70 hover:bg-cyan-200/70 dark:bg-cyan-950 dark:hover:bg-cyan-900 text-cyan-800 dark:text-cyan-300 text-[10px] font-extrabold text-center transition">
+                                    ½ pisc<br><span class="font-normal opacity-80">${halfPool}m</span>
+                                </button>
+                                <button type="button" onclick="setQuickSegmentDistance('${context}', ${idx}, 1)"
+                                    class="flex-1 py-2 px-1 rounded-xl bg-cyan-100/70 hover:bg-cyan-200/70 dark:bg-cyan-950 dark:hover:bg-cyan-900 text-cyan-800 dark:text-cyan-300 text-[10px] font-extrabold text-center transition">
+                                    1 pisc<br><span class="font-normal opacity-80">${poolLen}m</span>
+                                </button>
+                            </div>
+                            <div class="col-span-3">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Series (×)</label>
+                                <input type="number" min="1" max="200" value="${seg.reps}"
+                                    oninput="updateSegmentField('${context}', ${idx}, 'reps', this.value)"
+                                    class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-center">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Abrir modal de edición
+        function openEditModal(id) {
+            const workout = appState.workouts.find(w => w.id === id);
+            if (!workout) return;
+
+            document.getElementById('edit-id').value = workout.id;
+            document.getElementById('edit-date').value = workout.date;
+            document.getElementById('edit-duration').value = workout.duration;
+            document.getElementById('edit-distance').value = workout.distance;
+            document.getElementById('edit-laps').value = workout.laps;
+            document.getElementById('edit-stroke').value = workout.stroke;
+            document.getElementById('edit-intensity').value = workout.intensity;
+            document.getElementById('edit-notes').value = workout.notes || '';
+            document.getElementById('edit-pool-len-label').textContent = `${appState.settings.poolLength}m`;
+
+            updateEditLiveCalculation();
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function updateEditLiveCalculation() {
+            const duration = parseFloat(document.getElementById('edit-duration').value) || 0;
+            const distance = parseFloat(document.getElementById('edit-distance').value) || 0;
+            const stroke = document.getElementById('edit-stroke').value;
+            const intensity = document.getElementById('edit-intensity').value;
+
+            // Guardar nuevo entrenamiento
+            document.getElementById('workout-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const date = document.getElementById('input-date').value;
+                const duration = parseFloat(document.getElementById('input-duration').value);
+                const mode = document.getElementById('input-mode').value;
+                const notes = document.getElementById('input-notes').value.trim();
+
+                if (!date || duration <= 0) {
+                    showToast('Ingresa una duración válida');
+                    return;
+                }
+
+                let newWorkout = null;
+
+                if (mode === 'mixed') {
+                    const validSegments = appState.mainSegments.filter(s => (parseFloat(s.distance) || 0) > 0 && (parseInt(s.reps) || 0) > 0);
+                    if (validSegments.length === 0) {
+                        showToast('Agrega al menos un tramo con distancia válida');
+                        return;
+                    }
+
+                    const { totalDistance, laps, calories } = calculateMixedWorkout(validSegments, appState.settings.weight, duration);
+                    const pace = calculatePace(totalDistance, duration);
+
+                    newWorkout = {
+                        id: 'wk_' + Date.now(),
+                        mode: 'mixed',
+                        date,
+                        duration,
+                        distance: totalDistance,
+                        laps,
+                        poolLength: appState.settings.poolLength,
+                        stroke: 'medley',
+                        intensity: 'moderate',
+                        segments: JSON.parse(JSON.stringify(validSegments)),
+                        calories,
+                        pace,
+                        notes
+                    };
+                } else {
+                    const distance = parseFloat(document.getElementById('input-distance').value);
+                    const laps = parseFloat(document.getElementById('input-laps').value);
+                    const stroke = document.getElementById('input-stroke').value;
+                    const intensity = document.getElementById('input-intensity').value;
+
+                    const { calories } = calculateCalories(stroke, intensity, appState.settings.weight, duration);
+                    const pace = calculatePace(distance, duration);
+
+                    newWorkout = {
+                        id: 'wk_' + Date.now(),
+                        mode: 'single',
+                        date,
+                        duration,
+                        distance,
+                        laps,
+                        poolLength: appState.settings.poolLength,
+                        stroke,
+                        intensity,
+                        segments: [],
+                        calories,
+                        pace,
+                        notes
+                    };
+                }
+
+                appState.workouts.unshift(newWorkout);
+                // Ordenar cronológicamente (más reciente primero)
+                appState.workouts.sort((a, b) => new Date(b.date) - new Date(a.date));
+                saveWorkouts();
+
+                // Limpiar notas y actualizar vistas
+                document.getElementById('input-notes').value = '';
+                renderHistory();
+                updateDashboard();
+                showToast(`¡Entrenamiento guardado! (${newWorkout.calories} kcal)`);
+                switchTab('history');
+            });
+        // --- 7. GESTIÓN DE AJUSTES (PESO Y ALBERCA) ---
+        function setPoolLength(length) {
+            appState.settings.poolLength = length;
+            saveSettings();
+            syncSettingsUI();
+            handleDistanceChange('main'); // Recalcular vueltas según nuevo largo
+            if (document.getElementById('input-mode').value === 'mixed') {
+                renderSegments('main');
+                updateLiveCalculation();
+            }
+            showToast(`Carril configurado a ${length} metros`);
+        }
+            container.innerHTML = workouts.map(w => {
+                const formattedDate = formatDisplayDate(w.date);
+                const isMixed = w.mode === 'mixed' && Array.isArray(w.segments) && w.segments.length > 0;
+                const strokeName = isMixed ? 'Entrenamiento Combinado' : (STROKE_LABELS[w.stroke] || w.stroke);
+                const intensityName = isMixed ? 'Combinado / Mixto' : (INTENSITY_LABELS[w.intensity] || w.intensity);
+                const intensityColor = isMixed
+                    ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300'
+                    : w.intensity === 'vigorous' 
+                        ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300' 
+                        : w.intensity === 'moderate' 
+                            ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300'
+                            : 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300';
+
+                // Desglose visual de segmentos si es combinado
+                let segmentsHtml = '';
+                if (isMixed) {
+                    const chips = w.segments.map(s => {
+                        const sName = STROKE_SHORT_LABELS[s.stroke] || s.stroke;
+                        const repPrefix = s.reps > 1 ? `${s.reps}×` : '';
+                        return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 border border-cyan-200/70 dark:border-cyan-800/60 text-[11px] font-bold">${repPrefix}${s.distance}m ${sName}</span>`;
+                    }).join('<span class="text-slate-300 dark:text-slate-600 mx-0.5">•</span>');
+
+                    segmentsHtml = `
+                        <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                            ${chips}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 space-y-3">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-slate-400">${formattedDate}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${intensityColor}">${intensityName}</span>
+                                </div>
+                                <h3 class="font-extrabold text-base text-slate-900 dark:text-white mt-0.5">${strokeName}</h3>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-lg font-extrabold text-orange-500">${w.calories} <span class="text-xs font-bold">kcal</span></span>
+                            </div>
+                        </div>
+
+                        ${segmentsHtml}
+
+                        <!-- Métricas en píldoras -->
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-2xl text-center">
+                            <div>
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase">Distancia</p>
+                                <p class="text-xs font-extrabold mt-0.5">${w.distance} m <span class="text-[10px] font-normal text-slate-400">(${w.laps} v)</span></p>
+                            </div>
+                            <div class="border-x border-slate-200 dark:border-slate-700">
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase">Tiempo</p>
+                                <p class="text-xs font-extrabold mt-0.5">${w.duration} min</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase">Ritmo</p>
+                                <p class="text-xs font-extrabold text-cyan-600 dark:text-cyan-400 mt-0.5">${w.pace || '--:--'}/100m</p>
+                            </div>
+                        </div>
+
+                        ${w.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 italic bg-slate-50/50 dark:bg-slate-800/40 px-3 py-2 rounded-xl"><i class="fa-regular fa-note-sticky mr-1.5 text-cyan-500"></i>${escapeHtml(w.notes)}</p>` : ''}
+
+                        <!-- Botones Editar y Eliminar -->
+                        <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                            <button onclick="openEditModal('${w.id}')"
+                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-cyan-50 dark:bg-slate-800 dark:hover:bg-cyan-950/60 text-slate-700 dark:text-cyan-300 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+                                <i class="fa-solid fa-pen"></i> Editar
+                            </button>
+                            <button onclick="requestDeleteWorkout('${w.id}')"
+                                class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/70 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+                                <i class="fa-solid fa-trash"></i> Eliminar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Abrir modal de edición
+        function openEditModal(id) {
+            const workout = appState.workouts.find(w => w.id === id);
+            if (!workout) return;
+
+            document.getElementById('edit-id').value = workout.id;
+            document.getElementById('edit-date').value = workout.date;
+            document.getElementById('edit-duration').value = workout.duration;
+            document.getElementById('edit-distance').value = workout.distance;
+            document.getElementById('edit-laps').value = workout.laps;
+            document.getElementById('edit-stroke').value = workout.stroke || 'freestyle';
+            document.getElementById('edit-intensity').value = workout.intensity || 'moderate';
+            document.getElementById('edit-notes').value = workout.notes || '';
+            document.getElementById('edit-pool-len-label').textContent = `${appState.settings.poolLength}m`;
+
+            if (workout.mode === 'mixed' && Array.isArray(workout.segments) && workout.segments.length > 0) {
+                appState.editSegments = JSON.parse(JSON.stringify(workout.segments));
+                setWorkoutMode('mixed', 'edit');
+            } else {
+                appState.editSegments = [
+                    {
+                        id: 'seg_edit_1',
+                        stroke: workout.stroke || 'freestyle',
+                        distance: workout.distance || appState.settings.poolLength,
+                        reps: 1,
+                        intensity: workout.intensity || 'moderate'
+                    }
+                ];
+                setWorkoutMode('single', 'edit');
+            }
+
+            updateEditLiveCalculation();
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function updateEditLiveCalculation() {
+            const mode = document.getElementById('edit-mode').value;
+            const duration = parseFloat(document.getElementById('edit-duration').value) || 0;
+
+            if (mode === 'mixed') {
+                const { totalDistance, laps, avgMet, calories } = calculateMixedWorkout(appState.editSegments, appState.settings.weight, duration);
+                const pace = calculatePace(totalDistance, duration);
+                document.getElementById('edit-live-calories').textContent = `${calories} kcal`;
+                document.getElementById('edit-live-pace').textContent = `(${pace}/100m)`;
+                document.getElementById('edit-live-met').textContent = `MET Prom: ${avgMet.toFixed(1)}`;
+                document.getElementById('edit-mixed-total-summary').textContent = `${totalDistance.toLocaleString('es-MX')} m (${laps} vueltas)`;
+            } else {
+                const distance = parseFloat(document.getElementById('edit-distance').value) || 0;
+                const stroke = document.getElementById('edit-stroke').value;
+                const intensity = document.getElementById('edit-intensity').value;
+
+                const { calories, met } = calculateCalories(stroke, intensity, appState.settings.weight, duration);
+                const pace = calculatePace(distance, duration);
+
+                document.getElementById('edit-live-calories').textContent = `${calories} kcal`;
+                document.getElementById('edit-live-pace').textContent = `(${pace}/100m)`;
+                document.getElementById('edit-live-met').textContent = `MET: ${met.toFixed(1)}`;
+            }
+        }
+
+        function saveEditedWorkout() {
+            const id = document.getElementById('edit-id').value;
+            const index = appState.workouts.findIndex(w => w.id === id);
+            if (index === -1) return;
+
+            const mode = document.getElementById('edit-mode').value;
+            const date = document.getElementById('edit-date').value;
+            const duration = parseFloat(document.getElementById('edit-duration').value);
+            const notes = document.getElementById('edit-notes').value.trim();
+
+            if (mode === 'mixed') {
+                const validSegments = appState.editSegments.filter(s => (parseFloat(s.distance) || 0) > 0 && (parseInt(s.reps) || 0) > 0);
+                if (validSegments.length === 0) {
+                    showToast('Agrega al menos un tramo válido');
+                    return;
+                }
+                const { totalDistance, laps, calories } = calculateMixedWorkout(validSegments, appState.settings.weight, duration);
+                const pace = calculatePace(totalDistance, duration);
+
+                appState.workouts[index] = {
+                    ...appState.workouts[index],
+                    mode: 'mixed',
+                    date,
+                    duration,
+                    distance: totalDistance,
+                    laps,
+                    stroke: 'medley',
+                    intensity: 'moderate',
+                    segments: JSON.parse(JSON.stringify(validSegments)),
+                    calories,
+                    pace,
+                    notes
+                };
+            } else {
+                const distance = parseFloat(document.getElementById('edit-distance').value);
+                const laps = parseFloat(document.getElementById('edit-laps').value);
+                const stroke = document.getElementById('edit-stroke').value;
+                const intensity = document.getElementById('edit-intensity').value;
+
+                const { calories } = calculateCalories(stroke, intensity, appState.settings.weight, duration);
+                const pace = calculatePace(distance, duration);
+
+                appState.workouts[index] = {
+                    ...appState.workouts[index],
+                    mode: 'single',
+                    date,
+                    duration,
+                    distance,
+                    laps,
+                    stroke,
+                    intensity,
+                    segments: [],
+                    calories,
+                    pace,
+                    notes
+                };
+            }
+
+            appState.workouts.sort((a, b) => new Date(b.date) - new Date(a.date));
+            saveWorkouts();
+            closeEditModal();
+            renderHistory();
+            updateDashboard();
+            showToast('Registro actualizado correctamente');
+        }
+                return true;
+            });
+
+            const totalCalories = filtered.reduce((sum, w) => sum + (w.calories || 0), 0);
+            const totalDistance = filtered.reduce((sum, w) => sum + (w.distance || 0), 0);
+            const totalMinutes = filtered.reduce((sum, w) => sum + (w.duration || 0), 0);
+            const totalSessions = filtered.length;
+
+            document.getElementById('stat-calories').textContent = `${totalCalories.toLocaleString('es-MX')} kcal`;
+            
+            // Formatear distancia en km si es >= 1000m
+            const distFormatted = totalDistance >= 1000 
+                ? `${(totalDistance / 1000).toFixed(2)} km` 
+                : `${totalDistance} m`;
+            document.getElementById('stat-distance').textContent = distFormatted;
+
+            // Formatear tiempo en horas y minutos si es >= 60m
+            const timeFormatted = totalMinutes >= 60 
+                ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m` 
+                : `${totalMinutes} min`;
+            document.getElementById('stat-time').textContent = timeFormatted;
+            document.getElementById('stat-sessions').textContent = totalSessions;
+
+            renderChart(filtered);
+        }
+
+        function renderChart(workouts) {
+            const canvas = document.getElementById('progressChart');
+            const emptyMsg = document.getElementById('chart-empty-state');
+
+            if (workouts.length === 0) {
+                canvas.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            emptyMsg.classList.add('hidden');
+
+            // Tomar las últimas 7 sesiones y ordenarlas cronológicamente de izquierda a derecha
+            const recent = [...workouts].slice(0, 7).reverse();
+            const labels = recent.map(w => formatShortDate(w.date));
+            const caloriesData = recent.map(w => w.calories);
+            const distanceData = recent.map(w => w.distance);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            if (progressChartInstance) {
+                progressChartInstance.destroy();
+            }
+
+            progressChartInstance = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Calorías (kcal)',
+                            data: caloriesData,
+                            backgroundColor: 'rgba(6, 182, 212, 0.85)',
+                            borderRadius: 8,
+                            yAxisID: 'y',
+                            order: 2
+                        },
+                        {
+                            label: 'Distancia (m)',
+                            data: distanceData,
+                            type: 'line',
+                            borderColor: '#f97316',
+                            backgroundColor: '#f97316',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            labels: { color: textColor, font: { size: 11, family: 'Inter', weight: '600' }, boxWidth: 12 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#f97316', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 10. EXPORTACIÓN CSV / JSON ---
+        function exportData(format) {
+            if (appState.workouts.length === 0) {
+                showToast('No hay datos para exportar');
+                return;
+            }
+
+            let content = '';
+            let mimeType = '';
+            let filename = `AquaBurn_Celaya_${getLocalDateString(new Date())}`;
+
+            if (format === 'json') {
+                content = JSON.stringify({
+                    app: 'AquaBurn - Deportiva Miguel Alemán Celaya',
+                    exportedAt: new Date().toISOString(),
+                    profile: appState.settings,
+                    workouts: appState.workouts
+                }, null, 2);
+                mimeType = 'application/json';
+                filename += '.json';
+            } else {
+                // Encabezados CSV con BOM UTF-8 para Excel en español
+                const headers = ['Fecha', 'Alberca', 'Modalidad', 'Estilo / Desglose', 'Intensidad', 'Duracion (min)', 'Distancia (m)', 'Vueltas', 'Calorias (kcal)', 'Ritmo (/100m)', 'Notas'];
+                const rows = appState.workouts.map(w => {
+                    const isMixed = w.mode === 'mixed' && Array.isArray(w.segments) && w.segments.length > 0;
+                    const detail = isMixed
+                        ? w.segments.map(s => `${s.reps > 1 ? s.reps + 'x' : ''}${s.distance}m ${STROKE_SHORT_LABELS[s.stroke] || s.stroke}`).join(' + ')
+                        : (STROKE_LABELS[w.stroke] || w.stroke);
+                    return [
+                        w.date,
+                        `"Deportiva Miguel Aleman (${w.poolLength || 50}m)"`,
+                        `"${isMixed ? 'Combinado' : 'Estilo Unico'}"`,
+                        `"${detail}"`,
+                        `"${isMixed ? 'Mixta' : (INTENSITY_LABELS[w.intensity] || w.intensity)}"`,
+                        w.duration,
+                        w.distance,
+                        w.laps,
+                        w.calories,
+                        `"${w.pace || ''}"`,
+                        `"${(w.notes || '').replace(/"/g, '""')}"`
+                    ].join(',');
+                });
+                content = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+                mimeType = 'text/csv;charset=utf-8;';
+                filename += '.csv';
+            }
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Archivo ${format.toUpperCase()} descargado`);
+        }
+
+        // --- 11. NAVEGACIÓN ENTRE PESTAÑAS Y UTILIDADES UI ---
+        function switchTab(tabName) {
+            const tabs = ['register', 'dashboard', 'history', 'settings'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    navBtn.className = 'nav-item flex flex-col items-center justify-center gap-1 text-cyan-600 dark:text-cyan-400 font-bold transition';
+                } else {
+                    section.classList.add('hidden');
+                    navBtn.className = 'nav-item flex flex-col items-center justify-center gap-1 text-slate-400 dark:text-slate-500 font-medium transition';
+                }
+            });
+
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Tema Oscuro / Claro
+        function initTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun text-sm text-amber-300';
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem(STORAGE_KEYS.THEME, 'light');
+                icon.className = 'fa-solid fa-moon text-sm';
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem(STORAGE_KEYS.THEME, 'dark');
+                icon.className = 'fa-solid fa-sun text-sm text-amber-300';
+            }
+            if (!document.getElementById('tab-dashboard').classList.contains('hidden')) {
+                updateDashboard();
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-[-10px]');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+
+        function getLocalDateString(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function setTodayDate() {
+            document.getElementById('input-date').value = getLocalDateString(new Date());
+        }
+
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+        }
+
+        function formatShortDate(dateStr) {
+            if (!dateStr) return '';
+            const [, m, d] = dateStr.split('-');
+            return `${parseInt(d)}/${parseInt(m)}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
